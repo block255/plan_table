@@ -1,0 +1,47 @@
+name: ios-build
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.1'
+          channel: stable
+          cache: true
+
+      - name: Toolchain versions
+        run: |
+          flutter --version
+          xcodebuild -version
+
+      - run: flutter pub get
+
+      - name: Build iOS (no codesign)
+        run: flutter build ios --release --no-codesign
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry plan_table-unsigned.ipa Payload
+          ls -lh plan_table-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plan_table-unsigned-ipa
+          path: plan_table-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
