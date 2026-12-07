@@ -37,7 +37,6 @@ class _ItemEditorSheetState extends ConsumerState<ItemEditorSheet> {
   late final TextEditingController _titleController;
   late final TextEditingController _descriptionController;
   final ScrollController _sheetScroll = ScrollController();
-  final ScrollController _descriptionScroll = ScrollController();
   late ItemKind _kind;
   int? _color;
   DateTime? _dueDate;
@@ -70,7 +69,6 @@ class _ItemEditorSheetState extends ConsumerState<ItemEditorSheet> {
     _titleController.dispose();
     _descriptionController.dispose();
     _sheetScroll.dispose();
-    _descriptionScroll.dispose();
     super.dispose();
   }
 
@@ -115,17 +113,13 @@ class _ItemEditorSheetState extends ConsumerState<ItemEditorSheet> {
                       ),
                       const SizedBox(height: 14),
                       _label('详细描述（可选）'),
-                      AutoScrollbar(
-                        controller: _descriptionScroll,
-                        thickness: 3,
-                        child: TextField(
-                          controller: _descriptionController,
-                          scrollController: _descriptionScroll,
-                          minLines: 2,
-                          maxLines: 5,
-                          style: const TextStyle(fontSize: 14, height: 1.5),
-                          decoration: const InputDecoration(),
-                        ),
+                      TextField(
+                        controller: _descriptionController,
+                        minLines: 2,
+                        maxLines: null,
+                        keyboardType: TextInputType.multiline,
+                        style: const TextStyle(fontSize: 14, height: 1.5),
+                        decoration: const InputDecoration(),
                       ),
                       const SizedBox(height: 16),
                       _label('颜色'),
