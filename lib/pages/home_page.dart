@@ -13,15 +13,22 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   int _index = 0;
 
+  void _jumpTo(ItemKind kind) {
+    final int index = ItemKind.values.indexOf(kind);
+    if (index >= 0 && index != _index) {
+      setState(() => _index = index);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: IndexedStack(
         index: _index,
-        children: const <Widget>[
-          ItemsPage(kind: ItemKind.shortTerm),
-          ItemsPage(kind: ItemKind.ddl),
-          ItemsPage(kind: ItemKind.longTerm),
+        children: <Widget>[
+          ItemsPage(kind: ItemKind.shortTerm, onJumpToPage: _jumpTo),
+          ItemsPage(kind: ItemKind.ddl, onJumpToPage: _jumpTo),
+          ItemsPage(kind: ItemKind.longTerm, onJumpToPage: _jumpTo),
         ],
       ),
       bottomNavigationBar: NavigationBar(

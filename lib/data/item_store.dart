@@ -10,6 +10,9 @@ abstract class ItemStore {
   Future<void> putAll(List<PlanItem> items);
   Future<void> delete(String id);
   Future<void> deleteAll(List<String> ids);
+
+  /// 整表替换：撤回 / 恢复用，一次事务里清空重写。
+  Future<void> replaceAll(List<PlanItem> items);
 }
 
 class SembastItemStore implements ItemStore {
@@ -71,6 +74,17 @@ class SembastItemStore implements ItemStore {
       }
     });
   }
+
+  @override
+  Future<void> replaceAll(List<PlanItem> items) async {
+    final Database db = await _open();
+    await db.transaction((Transaction txn) async {
+      await _store.delete(txn);
+      for (final PlanItem item in items) {
+        await _store.record(item.id).put(txn, item.toMap());
+      }
+    });
+  }
 }
 
 /// 测试用：不落盘的实现。
@@ -101,6 +115,14 @@ class MemoryItemStore implements ItemStore {
   Future<void> deleteAll(List<String> ids) async {
     for (final String id in ids) {
       _items.remove(id);
+    }
+  }
+
+  @override
+  Future<void> replaceAll(List<PlanItem> items) async {
+    _items.clear();
+    for (final PlanItem item in items) {
+      _items[item.id] = item;
     }
   }
 }

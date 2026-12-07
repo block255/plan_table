@@ -115,6 +115,17 @@ class AppTheme {
         thickness: 1,
         space: 1,
       ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 8,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        textStyle: const TextStyle(fontSize: 13.5, color: AppPalette.ink),
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        thumbColor: WidgetStateProperty.all(const Color(0xFFBEB2A2)),
+        radius: const Radius.circular(2),
+      ),
     );
   }
 }

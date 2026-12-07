@@ -30,6 +30,7 @@ class PlanItem {
     this.position = 0,
     this.dueDate,
     this.dueMinute,
+    this.sunk = false,
   });
 
   final String id;
@@ -51,6 +52,9 @@ class PlanItem {
   /// 仅 DDL：一天中的第几分钟，null = 未标时刻。
   final int? dueMinute;
 
+  /// 仅 DDL：被「已完成沉底」挪到列表末尾；列表上没有任何视觉标记。
+  final bool sunk;
+
   bool get isDone => completedAt != null;
   bool get isDdl => kind == ItemKind.ddl;
   bool get isSortable => kind != ItemKind.ddl;
@@ -68,6 +72,7 @@ class PlanItem {
     bool clearDueDate = false,
     int? dueMinute,
     bool clearDueMinute = false,
+    bool? sunk,
   }) {
     return PlanItem(
       id: id,
@@ -80,8 +85,39 @@ class PlanItem {
       position: position ?? this.position,
       dueDate: clearDueDate ? null : (dueDate ?? this.dueDate),
       dueMinute: clearDueMinute ? null : (dueMinute ?? this.dueMinute),
+      sunk: sunk ?? this.sunk,
     );
   }
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlanItem &&
+      other.id == id &&
+      other.kind == kind &&
+      other.title == title &&
+      other.description == description &&
+      other.color == color &&
+      other.createdAt == createdAt &&
+      other.completedAt == completedAt &&
+      other.position == position &&
+      other.dueDate == dueDate &&
+      other.dueMinute == dueMinute &&
+      other.sunk == sunk;
+
+  @override
+  int get hashCode => Object.hash(
+        id,
+        kind,
+        title,
+        description,
+        color,
+        createdAt,
+        completedAt,
+        position,
+        dueDate,
+        dueMinute,
+        sunk,
+      );
 
   Map<String, Object?> toMap() => <String, Object?>{
         'id': id,
@@ -94,6 +130,7 @@ class PlanItem {
         'position': position,
         'dueDate': dueDate,
         'dueMinute': dueMinute,
+        'sunk': sunk,
       };
 
   static PlanItem fromMap(Map<Object?, Object?> map) {
@@ -109,6 +146,7 @@ class PlanItem {
       position: (map['position'] as int?) ?? 0,
       dueDate: map['dueDate'] as String?,
       dueMinute: map['dueMinute'] as int?,
+      sunk: (map['sunk'] as bool?) ?? false,
     );
   }
 }
@@ -128,10 +166,16 @@ int compareDdl(PlanItem a, PlanItem b) {
   return a.createdAt.compareTo(b.createdAt);
 }
 
+/// DDL：沉底的排在最后一区，两区内部都按日期规则。
+int compareDdlWithSunk(PlanItem a, PlanItem b) {
+  if (a.sunk != b.sunk) return a.sunk ? 1 : -1;
+  return compareDdl(a, b);
+}
+
 List<PlanItem> sortedByKind(ItemKind kind, Iterable<PlanItem> items) {
   final List<PlanItem> list =
       items.where((PlanItem item) => item.kind == kind).toList();
-  list.sort(kind == ItemKind.ddl ? compareDdl : compareSortable);
+  list.sort(kind == ItemKind.ddl ? compareDdlWithSunk : compareSortable);
   return list;
 }
 

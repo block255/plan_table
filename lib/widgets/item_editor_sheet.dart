@@ -5,14 +5,15 @@ import '../models/plan_item.dart';
 import '../state/items_controller.dart';
 import '../theme/palette.dart';
 import '../utils/date_text.dart';
-import 'confirm_dialog.dart';
+import 'auto_scrollbar.dart';
 
-Future<void> showItemEditor(
+/// 打开编辑弹层。新增时返回新条目 id（供列表滚过去），编辑时返回 null。
+Future<String?> showItemEditor(
   BuildContext context, {
   PlanItem? item,
   required ItemKind kind,
 }) {
-  return showModalBottomSheet<void>(
+  return showModalBottomSheet<String>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -35,10 +36,13 @@ class ItemEditorSheet extends ConsumerStatefulWidget {
 class _ItemEditorSheetState extends ConsumerState<ItemEditorSheet> {
   late final TextEditingController _titleController;
   late final TextEditingController _descriptionController;
+  final ScrollController _sheetScroll = ScrollController();
+  final ScrollController _descriptionScroll = ScrollController();
   late ItemKind _kind;
   int? _color;
   DateTime? _dueDate;
   int? _dueMinute;
+  bool _sunk = false;
   String? _error;
   bool _saving = false;
 
@@ -53,6 +57,7 @@ class _ItemEditorSheetState extends ConsumerState<ItemEditorSheet> {
     _descriptionController =
         TextEditingController(text: item?.description ?? '');
     _color = item?.color;
+    _sunk = item?.sunk ?? false;
     final String? due = item?.dueDate;
     _dueDate = due == null
         ? (_kind == ItemKind.ddl ? DateTime.now() : null)
@@ -64,6 +69,8 @@ class _ItemEditorSheetState extends ConsumerState<ItemEditorSheet> {
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
+    _sheetScroll.dispose();
+    _descriptionScroll.dispose();
     super.dispose();
   }
 
@@ -89,67 +96,121 @@ class _ItemEditorSheetState extends ConsumerState<ItemEditorSheet> {
               ),
             ),
             Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    _label('项目名'),
-                    TextField(
-                      controller: _titleController,
-                      autofocus: !_isEditing,
-                      textInputAction: TextInputAction.next,
-                      style: const TextStyle(fontSize: 15),
-                      decoration: const InputDecoration(),
-                    ),
-                    const SizedBox(height: 14),
-                    _label('详细描述（可选）'),
-                    TextField(
-                      controller: _descriptionController,
-                      minLines: 2,
-                      maxLines: 5,
-                      style: const TextStyle(fontSize: 14, height: 1.5),
-                      decoration: const InputDecoration(),
-                    ),
-                    const SizedBox(height: 16),
-                    _label('颜色'),
-                    _buildColorRow(),
-                    if (_kind == ItemKind.ddl) ...<Widget>[
+              child: AutoScrollbar(
+                controller: _sheetScroll,
+                child: SingleChildScrollView(
+                  controller: _sheetScroll,
+                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      _label('项目名'),
+                      TextField(
+                        controller: _titleController,
+                        autofocus: !_isEditing,
+                        textInputAction: TextInputAction.next,
+                        style: const TextStyle(fontSize: 15),
+                        decoration: const InputDecoration(),
+                      ),
+                      const SizedBox(height: 14),
+                      _label('详细描述（可选）'),
+                      AutoScrollbar(
+                        controller: _descriptionScroll,
+                        thickness: 3,
+                        child: TextField(
+                          controller: _descriptionController,
+                          scrollController: _descriptionScroll,
+                          minLines: 2,
+                          maxLines: 5,
+                          style: const TextStyle(fontSize: 14, height: 1.5),
+                          decoration: const InputDecoration(),
+                        ),
+                      ),
                       const SizedBox(height: 16),
-                      _label('日期'),
-                      _buildDateTile(),
-                      const SizedBox(height: 10),
-                      _buildTimeRow(),
-                    ],
-                    if (_isEditing &&
-                        widget.item!.kind != ItemKind.ddl &&
-                        _kind != ItemKind.ddl) ...<Widget>[
-                      const SizedBox(height: 4),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: TextButton.icon(
-                          onPressed: _startConvert,
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppPalette.accent,
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                      _label('颜色'),
+                      _buildColorRow(),
+                      if (_kind == ItemKind.ddl) ...<Widget>[
+                        const SizedBox(height: 16),
+                        _label('日期'),
+                        _buildDateTile(),
+                        const SizedBox(height: 10),
+                        _buildTimeRow(),
+                      ],
+                      if (_isEditing &&
+                          widget.item!.kind != ItemKind.ddl &&
+                          _kind != ItemKind.ddl) ...<Widget>[
+                        const SizedBox(height: 4),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: _startConvert,
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppPalette.accent,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 4),
+                            ),
+                            icon: const Icon(Icons.event_outlined, size: 18),
+                            label: const Text('转为 DDL'),
                           ),
-                          icon: const Icon(Icons.event_outlined, size: 18),
-                          label: const Text('转为 DDL'),
                         ),
-                      ),
-                    ],
-                    if (_error != null) ...<Widget>[
-                      const SizedBox(height: 6),
-                      Text(
-                        _error!,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: AppPalette.red,
+                      ],
+                      if (_isEditing &&
+                          widget.item!.sunk &&
+                          widget.item!.kind == ItemKind.ddl &&
+                          _kind == ItemKind.ddl) ...<Widget>[
+                        const SizedBox(height: 4),
+                        if (_sunk) ...<Widget>[
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: () => setState(() => _sunk = false),
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppPalette.accent,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 4),
+                              ),
+                              icon: const Icon(
+                                Icons.vertical_align_bottom,
+                                size: 18,
+                              ),
+                              label: const Text('取消沉底'),
+                            ),
+                          ),
+                          const Padding(
+                            padding: EdgeInsets.only(left: 4, bottom: 2),
+                            child: Text(
+                              '这一条已完成，被「已完成沉底」放到了列表末尾',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: AppPalette.inkSecondary,
+                              ),
+                            ),
+                          ),
+                        ] else
+                          const Padding(
+                            padding: EdgeInsets.only(left: 4, top: 2),
+                            child: Text(
+                              '保存后取消沉底',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: AppPalette.inkSecondary,
+                              ),
+                            ),
+                          ),
+                      ],
+                      if (_error != null) ...<Widget>[
+                        const SizedBox(height: 6),
+                        Text(
+                          _error!,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: AppPalette.red,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -369,9 +430,10 @@ class _ItemEditorSheetState extends ConsumerState<ItemEditorSheet> {
 
     final ItemsController controller = ref.read(itemsProvider.notifier);
     final PlanItem? item = widget.item;
+    String? createdId;
     try {
       if (item == null) {
-        await controller.add(
+        createdId = await controller.add(
           kind: _kind,
           title: title,
           description: _descriptionController.text,
@@ -400,10 +462,13 @@ class _ItemEditorSheetState extends ConsumerState<ItemEditorSheet> {
                 : null,
             dueMinute: _kind == ItemKind.ddl ? _dueMinute : null,
             clearDueMinute: _kind == ItemKind.ddl && _dueMinute == null,
+            sunk: _kind == ItemKind.ddl ? _sunk : false,
           ),
         );
       }
-      if (mounted) Navigator.of(context).pop();
+      if (mounted) {
+        Navigator.of(context).pop(createdId);
+      }
     } finally {
       if (mounted) {
         setState(() => _saving = false);
@@ -413,15 +478,13 @@ class _ItemEditorSheetState extends ConsumerState<ItemEditorSheet> {
 
   Future<void> _delete() async {
     final PlanItem? item = widget.item;
-    if (item == null) return;
-    final bool confirmed = await showConfirmDialog(
-      context,
-      title: '删除这一项？',
-      message: '删除后无法恢复。',
-    );
-    if (!confirmed) return;
+    if (item == null) {
+      return;
+    }
     await ref.read(itemsProvider.notifier).remove(item);
-    if (mounted) Navigator.of(context).pop();
+    if (mounted) {
+      Navigator.of(context).pop();
+    }
   }
 }
 

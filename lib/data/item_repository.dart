@@ -16,4 +16,6 @@ class ItemRepository {
   Future<void> delete(String id) => _store.delete(id);
 
   Future<void> deleteAll(List<String> ids) => _store.deleteAll(ids);
+
+  Future<void> replaceAll(List<PlanItem> items) => _store.replaceAll(items);
 }
