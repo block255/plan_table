@@ -157,47 +157,26 @@ class _ItemEditorSheetState extends ConsumerState<ItemEditorSheet> {
                       ],
                       if (_isEditing &&
                           widget.item!.sunk &&
+                          _sunk &&
                           widget.item!.kind == ItemKind.ddl &&
                           _kind == ItemKind.ddl) ...<Widget>[
                         const SizedBox(height: 4),
-                        if (_sunk) ...<Widget>[
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton.icon(
-                              onPressed: () => setState(() => _sunk = false),
-                              style: TextButton.styleFrom(
-                                foregroundColor: AppPalette.accent,
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 4),
-                              ),
-                              icon: const Icon(
-                                Icons.vertical_align_bottom,
-                                size: 18,
-                              ),
-                              label: const Text('取消沉底'),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: () => setState(() => _sunk = false),
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppPalette.accent,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 4),
                             ),
-                          ),
-                          const Padding(
-                            padding: EdgeInsets.only(left: 4, bottom: 2),
-                            child: Text(
-                              '这一条已完成，被「已完成沉底」放到了列表末尾',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: AppPalette.inkSecondary,
-                              ),
+                            icon: const Icon(
+                              Icons.vertical_align_bottom,
+                              size: 18,
                             ),
+                            label: const Text('取消沉底'),
                           ),
-                        ] else
-                          const Padding(
-                            padding: EdgeInsets.only(left: 4, top: 2),
-                            child: Text(
-                              '保存后取消沉底',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                color: AppPalette.inkSecondary,
-                              ),
-                            ),
-                          ),
+                        ),
                       ],
                       if (_error != null) ...<Widget>[
                         const SizedBox(height: 6),

@@ -185,7 +185,7 @@ class _ItemsPageState extends ConsumerState<ItemsPage> {
     return PopupMenuButton<_OrganizeAction>(
       tooltip: '整理',
       padding: EdgeInsets.zero,
-      constraints: const BoxConstraints(minWidth: 208, maxWidth: 250),
+      constraints: const BoxConstraints(minWidth: 168, maxWidth: 220),
       onSelected: (_OrganizeAction action) {
         switch (action) {
           case _OrganizeAction.sink:
@@ -201,7 +201,6 @@ class _ItemsPageState extends ConsumerState<ItemsPage> {
           child: _menuRow(
             icon: Icons.vertical_align_bottom,
             label: '已完成沉底',
-            count: sinkCount,
             enabled: sinkCount > 0,
           ),
         ),
@@ -211,7 +210,6 @@ class _ItemsPageState extends ConsumerState<ItemsPage> {
           child: _menuRow(
             icon: Icons.delete_outline,
             label: '已完成清理',
-            count: doneCount,
             enabled: hasDone,
           ),
         ),
@@ -227,14 +225,15 @@ class _ItemsPageState extends ConsumerState<ItemsPage> {
   Widget _menuRow({
     required IconData icon,
     required String label,
-    required int count,
     required bool enabled,
   }) {
-    final Color muted =
-        enabled ? AppPalette.inkSecondary : AppPalette.dragHandle;
     return Row(
       children: <Widget>[
-        Icon(icon, size: 17, color: muted),
+        Icon(
+          icon,
+          size: 17,
+          color: enabled ? AppPalette.inkSecondary : AppPalette.dragHandle,
+        ),
         const SizedBox(width: 10),
         Text(
           label,
@@ -243,8 +242,6 @@ class _ItemsPageState extends ConsumerState<ItemsPage> {
             color: enabled ? AppPalette.ink : AppPalette.dragHandle,
           ),
         ),
-        const Spacer(),
-        Text('$count 项', style: TextStyle(fontSize: 11.5, color: muted)),
       ],
     );
   }
@@ -445,7 +442,6 @@ class _ItemsPageState extends ConsumerState<ItemsPage> {
     final bool confirmed = await showConfirmDialog(
       context,
       title: '清理 $count 项已完成？',
-      message: '可以用撤回恢复。',
       confirmLabel: '清理',
     );
     if (!confirmed) {
@@ -520,7 +516,6 @@ class _ItemsPageState extends ConsumerState<ItemsPage> {
     final bool confirmed = await showConfirmDialog(
       context,
       title: '删除 ${targets.length} 项？',
-      message: '可以用撤回恢复。',
     );
     if (!confirmed) {
       return;
